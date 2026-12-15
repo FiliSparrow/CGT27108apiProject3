@@ -27,6 +27,8 @@
 	label { display: flex; flex-direction: column; gap: 6px; }
 	input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 14px; border: 1px solid #999; border-radius: 8px; }
 	button { cursor: pointer; font-weight: 500; }
+	#yesterday, #random { background: transparent; }
+	#yesterday:hover, #random:hover { border-color: #111; }
 	#status { min-height: 1.5em; color: #555; }
 	.bg {
 	  background-image: url("p3Background.jpg");
@@ -43,6 +45,11 @@
 <body class="bg">
 	
 	<main>
+		<section>
+			<h1>Astronomy Picture of the Day (APOD)</h1>
+			<p>Stright from NASA's APOD api this site updates every day. <br> Can't wait? Scroll down and chose any date as far back as June 16, 1995!</p>
+		</section>
+		
 		<section class="wrap today">
 		  <span class="date" id="todayDate"></span>
 		  <h1 id="todayTitle">Loading today's sky…</h1>
@@ -57,6 +64,9 @@
 		  <form id="dateForm">
 			<label for="date">Date<input type="date" id="date" min="1995-06-16"></label>
 			<button type="submit">Show picture</button>
+			<button type="button" id="yesterday">Yesterday</button>
+			<button type="button" id="random">Random day</button>
+			
 		  </form>
 		  <p id="status" role="status"></p>
 		  <div id="pickResult" hidden>
@@ -152,6 +162,27 @@ $("dateForm").addEventListener("submit", e => {
   loadDate(d);
 });
 
+// Quick-pick buttons
+const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+function pickDate(d){
+  const s = fmt(d);
+  $("date").value = s;   // shows the chosen date in the input
+  loadDate(s);           // loads that day's picture
+}
+
+$("yesterday").addEventListener("click", () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  pickDate(d);
+});
+
+$("random").addEventListener("click", () => {
+  const start = new Date(1995, 5, 16).getTime(); // first APOD (June 16, 1995)
+  const d = new Date(start + Math.random() * (Date.now() - start));
+  pickDate(d);
+});
+	
 loadToday();
 }
 </script>
