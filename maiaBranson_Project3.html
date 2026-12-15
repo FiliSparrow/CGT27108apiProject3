@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project3</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+	* {margin: 0; padding: 0;}
+	body{font:17px/1.65 "Google Sans",system-ui,sans-serif;}
+</style>
+</head>
+
+<body>
+</body>
+	
+	<script>
+{
+// NASA's APOD API (WordPress version, live since Sept 2026). No key needed.
+const API = "https://science.nasa.gov/wp-json/wp/v2/apod-basic";
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,"0");
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const nice = s => new Date(s + "T12:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+
+// The API returns some fields as HTML. This turns them into plain text.
+const plain = html => new DOMParser().parseFromString(html || "", "text/html").body.textContent.trim();
+
+// "2014-09-18" -> "140918" (the date format this API uses)
+const toId = date => date.slice(2).replaceAll("-", "");
+
+// Calls the API. Returns null if the request fails.
+async function getAPOD(path = ""){
+  try{
+    const res = await fetch(API + path);
+    if(!res.ok) throw new Error(res.status);
+    const json = await res.json();
+    return Array.isArray(json) ? json[0] : json;
+  }catch(err){
+    console.error("APOD request failed:", err);
+    return null;
+  }
+}
+
+// Shows an image or a video
+function setArt(el, data){
+  el.textContent = "";
+  if(data.media_type === "image" && data.hdurl){
+    const img = document.createElement("img");
+    img.src = data.hdurl;
+    img.alt = data.alt || data.title;
+    el.append(img);
+  }else{
+    // Videos don't come with a direct file, so link to NASA's page instead
+    const a = document.createElement("a");
+    a.href = data.permalink; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "This day's feature is a video. Watch it on NASA's site →";
+    a.className = "video-link";
+    el.append(a);
+  }
+}
+
+// Fills one section (prefix "today" or "pick") with API data
+function show(prefix, data){
+  setArt($(prefix + "Art"), data);
+  $(prefix + "Date").textContent = nice(data.date);
+  $(prefix + "Title").textContent = data.title;
+  $(prefix + "Desc").textContent = plain(data.explanation).replace(/^Explanation:\s*/, "");
+  $(prefix + "Credit").textContent = plain(data.credit);
+}
+
+async function loadToday(){
+  $("todayDate").textContent = nice(today());
+  const data = await getAPOD("?per_page=1");
+  if(!data){ $("todayTitle").textContent = "Couldn't reach NASA right now. Try refreshing."; return; }
+  show("today", data);
+}
+
+async function loadDate(date){
+  $("status").textContent = "Searching the archive…";
+  const data = await getAPOD("/" + toId(date));
+  if(!data){ $("status").textContent = "Couldn't reach NASA. Try again in a moment."; return; }
+  show("pick", data);
+  $("pickResult").hidden = false;
+  $("status").textContent = "";
+}
+
+$("date").max = today();
+$("dateForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const d = $("date").value;
+  if(!d){ $("status").textContent = "Choose a date first."; return; }
+  loadDate(d);
+});
+
+loadToday();
+}
+</script>
+	
+</html>
